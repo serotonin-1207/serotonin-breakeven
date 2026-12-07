@@ -111,7 +111,7 @@ function table() {
 
 function jumpTo(g) {
   const row = $("r" + g), wrap = $("wrap");
-  if (row) wrap.scrollTop = row.offsetTop - wrap.clientHeight / 2 + row.clientHeight;
+  if (row) wrap.scrollTop += row.getBoundingClientRect().top - wrap.getBoundingClientRect().top - (wrap.clientHeight - row.clientHeight) / 2;
 }
 
 function update(fromRange) {
