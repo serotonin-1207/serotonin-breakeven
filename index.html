@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>본전까지 몇 % · 레버리지 1·2·3배</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e8eaf0; --sub:#9aa2b1; --up:#ff5a5f; --down:#3d8bfd; --warn:#f5a524; --ok:#2fbf71; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:16px 14px 40px; }
+  h1 { font-size:20px; margin:4px 0 2px; }
+  .lead { color:var(--sub); font-size:13px; margin:0 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  .card h2 { font-size:15px; margin:0 0 10px; color:var(--sub); font-weight:600; }
+  label { font-size:13px; color:var(--sub); display:block; margin-bottom:6px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .num { display:flex; align-items:center; gap:6px; }
+  input[type=number] { width:90px; font-size:20px; padding:6px 8px; border-radius:10px; border:1px solid var(--line); background:#0c0e12; color:var(--text); text-align:right; }
+  input[type=range] { width:100%; accent-color:var(--up); margin:10px 0 2px; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .seg button { flex:1; padding:8px 14px; font-size:15px; background:transparent; color:var(--sub); border:0; border-right:1px solid var(--line); cursor:pointer; }
+  .seg button:last-child { border-right:0; }
+  .seg button.on { background:var(--up); color:#fff; font-weight:700; }
+  .big { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .big div { background:#0c0e12; border-radius:12px; padding:10px 12px; }
+  .big b { display:block; font-size:26px; color:var(--down); }
+  .big small { color:var(--sub); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { padding:7px 6px; text-align:right; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  thead th { position:sticky; top:0; background:var(--card); color:var(--sub); font-size:12px; font-weight:600; z-index:1; }
+  td.g { color:var(--up); font-weight:600; }
+  td.d { color:var(--down); }
+  tr.hit td { background:rgba(255,90,95,.14); }
+  tr.ten td { border-bottom-color:#444b59; }
+  .shock td.bad { color:var(--warn); }
+  .shock td.lose { color:var(--down); font-weight:700; }
+  .shock td.keep { color:var(--ok); }
+  .note { color:var(--sub); font-size:12px; margin:8px 0 0; }
+  .wrap { max-height:70vh; overflow:auto; border-radius:10px; }
+  .jump { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .jump button { background:#0c0e12; color:var(--sub); border:1px solid var(--line); border-radius:8px; padding:4px 9px; font-size:12px; cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>수익에서 몇 % 빠지면 본전?</h1>
+  <p class="lead">오른 가격에서 얼마나 떨어지면 산 값으로 돌아오는지, 레버리지 2배·3배는 기초 지수가 몇 % 빠지면 그렇게 되는지</p>
+
+  <section class="card">
+    <h2>계산기</h2>
+    <div class="row">
+      <div>
+        <label for="g">내 수익률</label>
+        <div class="num"><input id="g" type="number" min="1" max="300" step="1" value="40" inputmode="decimal"><span>%</span></div>
+      </div>
+      <div style="flex:1;min-width:180px">
+        <label>상품</label>
+        <div class="seg" id="lev">
+          <button data-l="1">1배</button><button data-l="2">2배</button><button data-l="3" class="on">3배</button>
+        </div>
+      </div>
+    </div>
+    <input id="gr" type="range" min="1" max="100" step="1" value="40" aria-label="내 수익률">
+    <div class="big">
+      <div><small>상품 가격이 고점에서</small><b id="outP">-28.6%</b><small>빠지면 본전</small></div>
+      <div><small id="outXl">기초 지수가 고점에서</small><b id="outX">-9.5%</b><small>빠지면 본전</small></div>
+    </div>
+    <p class="note" id="say"></p>
+  </section>
+
+  <section class="card shock">
+    <h2>기초 지수가 하루에 빠지면 내 수익은</h2>
+    <table>
+      <thead><tr><th>기초 지수</th><th>상품</th><th>내 수익</th><th>남은 비율</th></tr></thead>
+      <tbody id="shock"></tbody>
+    </table>
+    <p class="note">예) SOXL +40%에서 SOXX가 하루 -6%면 SOXL은 약 -18%, 수익은 +40% → +14.8%. 하루 -10%면 SOXL -30%로 본전 아래.</p>
+  </section>
+
+  <section class="card">
+    <h2>전체 표 1% ~ 100%</h2>
+    <div class="jump" id="jump"></div>
+    <div class="wrap" id="wrap">
+      <table>
+        <thead><tr><th>내 수익률</th><th>1배<br>(종목 직접)</th><th>2배<br>기초 지수가</th><th>3배<br>기초 지수가</th></tr></thead>
+        <tbody id="tbl"></tbody>
+      </table>
+    </div>
+    <p class="note">본전까지 하락폭 = 수익률 ÷ (1 + 수익률). 20% 수익이면 20 ÷ 120 = 16.7%.<br>
+    레버리지 상품 가격 자체는 1배 칸만큼 빠지면 본전이고, 기초 지수는 그 ÷ 2, ÷ 3만 빠져도 본전입니다.<br>
+    기초 지수가 한 번에 빠질 때 기준입니다. 며칠에 걸쳐 오르내리며 빠지면 변동성 손실로 조금 더 일찍 본전에 닿습니다.</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const be = g => g / (100 + g) * 100;            // % drop from the top back to the buy price
+const f1 = v => v.toFixed(1);
+let L = 3;
+
+function table() {
+  let h = "";
+  for (let g = 1; g <= 100; g++) {
+    const d = be(g);
+    h += `<tr id="r${g}" class="${g % 10 === 0 ? "ten" : ""}"><td class="g">+${g}%</td><td class="d">-${f1(d)}%</td><td class="d">-${f1(d / 2)}%</td><td class="d">-${f1(d / 3)}%</td></tr>`;
+  }
+  $("tbl").innerHTML = h;
+  $("jump").innerHTML = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(g => `<button data-g="${g}">${g}%</button>`).join("");
+}
+
+function jumpTo(g) {
+  const row = $("r" + g), wrap = $("wrap");
+  if (row) wrap.scrollTop = row.offsetTop - wrap.clientHeight / 2 + row.clientHeight;
+}
+
+function update(fromRange) {
+  let g = parseFloat(fromRange ? $("gr").value : $("g").value);
+  if (!(g > 0)) return;
+  if (fromRange) $("g").value = g; else $("gr").value = Math.min(100, Math.round(g));
+  const d = be(g);
+  $("outP").textContent = `-${f1(d)}%`;
+  $("outX").textContent = L === 1 ? `-${f1(d)}%` : `-${f1(d / L)}%`;
+  $("outXl").textContent = L === 1 ? "종목이 고점에서" : "기초 지수가 고점에서";
+  $("say").textContent = L === 1
+    ? `+${g}% 수익이면 고점에서 ${f1(d)}% 빠질 때 산 값입니다.`
+    : `${L}배 상품으로 +${g}%면 상품은 ${f1(d)}%, 기초 지수는 ${f1(d / L)}%만 빠져도 산 값입니다.`;
+  let s = "";
+  for (const x of [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15]) {
+    const p = Math.min(100, x * L);
+    const r = ((1 + g / 100) * (1 - p / 100) - 1) * 100;
+    const kept = Math.max(0, r) / g * 100;
+    const cls = r < 0 ? "lose" : kept < 50 ? "bad" : "keep";
+    s += `<tr><td>-${x}%</td><td class="d">-${p}%</td><td class="${cls}">${r >= 0 ? "+" : ""}${f1(r)}%</td><td class="${cls}">${r < 0 ? "본전 아래" : Math.round(kept) + "%"}</td></tr>`;
+  }
+  $("shock").innerHTML = s;
+  document.querySelectorAll("tr.hit").forEach(t => t.classList.remove("hit"));
+  const row = $("r" + Math.round(g));
+  if (row && Math.abs(g - Math.round(g)) < 1e-9) { row.classList.add("hit"); jumpTo(Math.round(g)); }
+}
+
+table();
+$("g").addEventListener("input", () => update(false));
+$("gr").addEventListener("input", () => update(true));
+$("lev").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  L = +b.dataset.l;
+  document.querySelectorAll("#lev button").forEach(x => x.classList.toggle("on", x === b));
+  update(false);
+});
+$("jump").addEventListener("click", e => { const b = e.target.closest("button"); if (b) jumpTo(+b.dataset.g); });
+update(false);
+</script>
+</body>
+</html>
